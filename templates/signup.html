@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign Up – Habit Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body class="auth-body">
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon"><i class="fas fa-leaf"></i></div>
+      <h1>HabitTrack</h1>
+      <p>Create your free account</p>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> {{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/signup" id="signupForm">
+      <div class="form-group">
+        <label for="username"><i class="fas fa-user"></i> Username</label>
+        <input type="text" id="username" name="username" placeholder="Your name" required minlength="2"/>
+      </div>
+      <div class="form-group">
+        <label for="email"><i class="fas fa-envelope"></i> Email Address</label>
+        <input type="email" id="email" name="email" placeholder="you@example.com" required/>
+      </div>
+      <div class="form-group">
+        <label for="password"><i class="fas fa-lock"></i> Password</label>
+        <div class="input-eye">
+          <input type="password" id="password" name="password" placeholder="Min 6 characters" required minlength="6"/>
+          <button type="button" class="eye-btn" onclick="togglePass('password',this)">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+        <div class="password-strength" id="strengthBar"></div>
+      </div>
+      <div class="form-group">
+        <label for="confirm"><i class="fas fa-lock"></i> Confirm Password</label>
+        <div class="input-eye">
+          <input type="password" id="confirm" name="confirm_password" placeholder="Repeat password" required/>
+          <button type="button" class="eye-btn" onclick="togglePass('confirm',this)">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn-primary btn-full">
+        <i class="fas fa-user-plus"></i> Create Account
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="/login">Log in</a>
+    </div>
+  </div>
+
+  <script>
+    function togglePass(id, btn) {
+      const inp = document.getElementById(id);
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.innerHTML = '<i class="fas fa-eye-slash"></i>';
+      } else {
+        inp.type = 'password';
+        btn.innerHTML = '<i class="fas fa-eye"></i>';
+      }
+    }
+
+    const pwInput = document.getElementById('password');
+    const bar = document.getElementById('strengthBar');
+    pwInput.addEventListener('input', () => {
+      const v = pwInput.value;
+      let s = 0;
+      if (v.length >= 6) s++;
+      if (v.length >= 10) s++;
+      if (/[A-Z]/.test(v)) s++;
+      if (/\d/.test(v)) s++;
+      if (/[^a-zA-Z0-9]/.test(v)) s++;
+      const labels = ['', 'Weak', 'Fair', 'Good', 'Strong', 'Very Strong'];
+      const colors = ['', '#e74c3c', '#e67e22', '#f1c40f', '#27ae60', '#1abc9c'];
+      bar.style.background = colors[s] || 'transparent';
+      bar.style.width = (s * 20) + '%';
+      bar.setAttribute('data-label', labels[s] || '');
+    });
+
+    document.getElementById('signupForm').addEventListener('submit', function(e) {
+      const pw  = document.getElementById('password').value;
+      const cfm = document.getElementById('confirm').value;
+      if (pw !== cfm) {
+        e.preventDefault();
+        alert('Passwords do not match.');
+      }
+    });
+  </script>
+</body>
+</html>

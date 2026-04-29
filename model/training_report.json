@@ -1,0 +1,49 @@
+{
+  "total_samples": 76116,
+  "train_samples": 60892,
+  "test_samples": 15224,
+  "feature_dim": 70015,
+  "emotion_labels": {
+    "0": "neutral",
+    "1": "anger",
+    "2": "disgust",
+    "3": "fear",
+    "4": "happiness",
+    "5": "sadness",
+    "6": "surprise"
+  },
+  "emotion_distribution": {
+    "0": 64271,
+    "1": 738,
+    "2": 269,
+    "3": 130,
+    "4": 8470,
+    "5": 821,
+    "6": 1417
+  },
+  "models": [
+    {
+      "model": "Deep MLP  (512->256->128)",
+      "accuracy": 0.8341,
+      "f1_weighted": 0.8176
+    },
+    {
+      "model": "Logistic Regression  (lbfgs)",
+      "accuracy": 0.5581,
+      "f1_weighted": 0.6509
+    },
+    {
+      "model": "LinearSVC  (calibrated)",
+      "accuracy": 0.8526,
+      "f1_weighted": 0.8089
+    }
+  ],
+  "best_model": "Deep MLP  (512->256->128)",
+  "best_f1": 0.8176,
+  "best_accuracy": 0.8341,
+  "training_time": {
+    "mlp_seconds": 47928.8,
+    "lr_seconds": 85.3,
+    "svm_seconds": 8347.3
+  }
+}

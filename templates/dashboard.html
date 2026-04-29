@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard – HabitTrack</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body class="dashboard-body">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fas fa-leaf"></i></div>
+      <span class="logo-text">HabitTrack</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" onclick="showPage('home',this)">
+        <i class="fas fa-home"></i><span>Home</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showPage('insights',this)">
+        <i class="fas fa-chart-line"></i><span>Insights</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showPage('nlp',this)">
+        <i class="fas fa-code"></i><span>NLP Details</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showPage('model',this)">
+        <i class="fas fa-brain"></i><span>ML Model</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="user-avatar">{{ username[0]|upper }}</div>
+        <div class="user-info">
+          <span class="user-name">{{ username }}</span>
+          <span class="user-role">{% if ml_ready %}AI-Powered{% else %}Member{% endif %}</span>
+        </div>
+      </div>
+      <a href="/logout" class="logout-btn" title="Logout"><i class="fas fa-sign-out-alt"></i></a>
+    </div>
+  </aside>
+
+  <!-- ── Mobile topbar ── -->
+  <header class="topbar">
+    <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+    <div class="topbar-logo"><i class="fas fa-leaf"></i> HabitTrack</div>
+    <a href="/logout" class="topbar-logout"><i class="fas fa-sign-out-alt"></i></a>
+  </header>
+
+  <main class="main-content">
+
+    <!-- ══════════════════════════════════════
+         PAGE 1 · HOME
+    ══════════════════════════════════════ -->
+    <div class="page active" id="page-home">
+
+      <section class="hero-section">
+        <div class="hero-text">
+          <p class="hero-greeting">Good day,</p>
+          <h1 class="hero-name">{{ username }} <span class="wave">👋</span></h1>
+          <p class="hero-sub">
+            {% if ml_ready %}
+              <span class="ml-badge"><i class="fas fa-brain"></i> AI-Powered Emotion Detection Active</span>
+            {% else %}
+              Log how you feel and I'll give you instant lifestyle suggestions.
+            {% endif %}
+          </p>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-bubble">
+            <i class="fas fa-fire-alt"></i>
+            <span class="stat-num" id="streakCount">0</span>
+            <span class="stat-label">Day Streak</span>
+          </div>
+          <div class="stat-bubble">
+            <i class="fas fa-check-circle"></i>
+            <span class="stat-num" id="analysisCount">0</span>
+            <span class="stat-label">Analyses</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Input Card ── -->
+      <section class="input-card card-animate">
+        <div class="card-header">
+          <div class="card-icon purple"><i class="fas fa-pen-alt"></i></div>
+          <div>
+            <h2>Daily Check-In</h2>
+            <p>Describe your mood, activities or goals</p>
+          </div>
+        </div>
+        <div class="textarea-wrapper">
+          <textarea id="userInput"
+            placeholder="e.g. I went to the gym this morning but I'm stressed about deadlines and couldn't sleep well…"
+            rows="4" maxlength="1000"></textarea>
+          <div class="char-count"><span id="charCount">0</span>/1000</div>
+        </div>
+        <div class="sample-chips">
+          <span class="chip" onclick="fillSample(this)">😴 Tired &amp; stressed</span>
+          <span class="chip" onclick="fillSample(this)">🏋️ Gym day</span>
+          <span class="chip" onclick="fillSample(this)">😊 Happy &amp; motivated</span>
+          <span class="chip" onclick="fillSample(this)">😢 Feeling sad</span>
+        </div>
+        <button class="btn-analyze" id="analyzeBtn" onclick="analyzeText()">
+          <i class="fas fa-brain"></i><span>Analyse My Day</span>
+          <div class="btn-shimmer"></div>
+        </button>
+      </section>
+
+      <!-- ── ML Emotion Result Card ── -->
+      <section class="ml-result-section hidden" id="mlResultSection">
+        <div class="ml-result-card">
+          <div class="ml-result-header">
+            <div class="ml-icon"><i class="fas fa-brain"></i></div>
+            <div>
+              <h3>AI Emotion Detection</h3>
+              <p id="mlModelName">Deep Neural Network</p>
+            </div>
+            <div class="ml-confidence-pill" id="mlConfidencePill">—</div>
+          </div>
+          <div class="ml-emotion-display">
+            <div class="ml-primary-emotion" id="mlPrimaryEmotion">—</div>
+            <div class="ml-emotion-bars" id="mlEmotionBars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Suggestions ── -->
+      <section class="suggestions-section hidden" id="suggestionsSection">
+        <div class="suggestions-header">
+          <div class="suggestions-icon"><i class="fas fa-lightbulb"></i></div>
+          <div>
+            <h2>Personalised Suggestions</h2>
+            <p>Based on your AI-detected emotion</p>
+          </div>
+        </div>
+        <div id="suggestionsOutput" class="suggestions-output"></div>
+      </section>
+
+      <!-- ── Timeline ── -->
+      <section class="timeline-section">
+        <div class="section-header">
+          <h2><i class="fas fa-clock-rotate-left"></i> Today's Activity Log</h2>
+          <span class="today-badge" id="todayDateLabel"></span>
+        </div>
+        <div class="timeline-wrap" id="timeline">
+          <div class="timeline-empty">
+            <i class="fas fa-seedling"></i>
+            <p>Your activity log will appear here after your first check-in today.</p>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /page-home -->
+
+
+    <!-- ══════════════════════════════════════
+         PAGE 2 · INSIGHTS
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-insights">
+      <section class="hero-section">
+        <div class="hero-text">
+          <h1 class="hero-name" style="font-size:28px">Habit Insights</h1>
+          <p class="hero-sub">Compare today vs yesterday across mood and suggestion categories.</p>
+        </div>
+      </section>
+
+      <div class="compare-card card-animate">
+        <div class="compare-header"><i class="fas fa-balance-scale"></i> Today vs Yesterday</div>
+        <div class="compare-grid">
+          <div class="compare-col today-col">
+            <div class="compare-day-label">Today</div>
+            <div class="compare-date-val" id="cmpTodayDate">—</div>
+            <div class="compare-mood-chip" id="cmpTodayMood">No data</div>
+            <div class="compare-cats" id="cmpTodayCats"></div>
+          </div>
+          <div class="compare-divider"><span>VS</span></div>
+          <div class="compare-col prev-col">
+            <div class="compare-day-label">Yesterday</div>
+            <div class="compare-date-val" id="cmpPrevDate">—</div>
+            <div class="compare-mood-chip prev-chip" id="cmpPrevMood">No data</div>
+            <div class="compare-cats" id="cmpPrevCats"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-card card-animate">
+        <div class="card-header">
+          <div class="card-icon gold"><i class="fas fa-smile"></i></div>
+          <div><h3>Mood Journey</h3><p>Emotional trend across recent check-ins</p></div>
+        </div>
+        <div id="moodTimeline" class="mood-timeline"></div>
+      </div>
+
+      <div class="result-card card-animate">
+        <div class="card-header">
+          <div class="card-icon teal"><i class="fas fa-layer-group"></i></div>
+          <div><h3>Suggestion Categories</h3><p>Which areas have been flagged most</p></div>
+        </div>
+        <div id="catBreakdown" class="cat-breakdown"></div>
+      </div>
+
+      <div class="result-card card-animate">
+        <div class="card-header">
+          <div class="card-icon purple"><i class="fas fa-history"></i></div>
+          <div><h3>Recent History</h3><p>Last 10 check-ins</p></div>
+          <button class="btn-ghost ml-auto" onclick="loadHistory()"><i class="fas fa-sync-alt"></i></button>
+        </div>
+        <div id="historyList" class="history-list">
+          <div class="history-empty"><i class="fas fa-inbox"></i><p>No history yet.</p></div>
+        </div>
+      </div>
+    </div><!-- /page-insights -->
+
+
+    <!-- ══════════════════════════════════════
+         PAGE 3 · NLP DETAILS
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-nlp">
+      <section class="hero-section">
+        <div class="hero-text">
+          <h1 class="hero-name" style="font-size:28px">NLP Analysis Details</h1>
+          <p class="hero-sub">Technical breakdown of your last analysed text.</p>
+        </div>
+      </section>
+
+      <div class="nlp-empty-state" id="nlpEmptyState">
+        <i class="fas fa-flask"></i>
+        <p>Run an analysis on the <strong>Home</strong> page first to see results here.</p>
+      </div>
+
+      <div class="nlp-wrapper hidden" id="nlpWrapper">
+        <div class="nlp-source-box">
+          <span class="nlp-source-label">Analysed text</span>
+          <p id="nlpSourceText" class="nlp-source-text"></p>
+        </div>
+
+        <div class="nlp-tabs">
+          <button class="nlp-tab active" onclick="switchNlpTab('tokens',this)">
+            <i class="fas fa-cube"></i> Tokens
+          </button>
+          <button class="nlp-tab" onclick="switchNlpTab('pos',this)">
+            <i class="fas fa-tags"></i> POS Tags
+          </button>
+          <button class="nlp-tab" onclick="switchNlpTab('ner',this)">
+            <i class="fas fa-map-marker-alt"></i> Entities
+          </button>
+          <button class="nlp-tab" onclick="switchNlpTab('wsd',this)">
+            <i class="fas fa-book-open"></i> WSD
+          </button>
+          <button class="nlp-tab" onclick="switchNlpTab('dep',this)">
+            <i class="fas fa-project-diagram"></i> Dependencies
+          </button>
+        </div>
+
+        <div class="nlp-panel active" id="tab-tokens">
+          <div class="tab-intro"><i class="fas fa-info-circle"></i> Words kept after removing common stopwords and punctuation.</div>
+          <div id="tokensOutput" class="tokens-output"></div>
+        </div>
+        <div class="nlp-panel" id="tab-pos">
+          <div class="tab-intro"><i class="fas fa-info-circle"></i> Part-of-speech label for each word.</div>
+          <div id="posOutput" class="pos-output"></div>
+        </div>
+        <div class="nlp-panel" id="tab-ner">
+          <div class="tab-intro"><i class="fas fa-info-circle"></i> Named entities detected.</div>
+          <div id="nerOutput" class="ner-output"></div>
+        </div>
+        <div class="nlp-panel" id="tab-wsd">
+          <div class="tab-intro"><i class="fas fa-info-circle"></i> Ambiguous words matched to their most likely meaning.</div>
+          <div id="wsdOutput" class="wsd-output"></div>
+        </div>
+        <div class="nlp-panel" id="tab-dep">
+          <div class="tab-intro"><i class="fas fa-info-circle"></i> Grammatical relationships.</div>
+          <div id="depOutput" class="dep-output"></div>
+        </div>
+      </div>
+    </div><!-- /page-nlp -->
+
+
+    <!-- ══════════════════════════════════════
+         PAGE 4 · ML MODEL INFO
+    ══════════════════════════════════════ -->
+    <div class="page" id="page-model">
+      <section class="hero-section">
+        <div class="hero-text">
+          <h1 class="hero-name" style="font-size:28px">ML Model Information</h1>
+          <p class="hero-sub">Details about the trained emotion classification model.</p>
+        </div>
+      </section>
+
+      <div class="result-card card-animate" id="modelInfoCard">
+        <div class="card-header">
+          <div class="card-icon blue"><i class="fas fa-brain"></i></div>
+          <div><h3>Model Status</h3><p>Training results and performance metrics</p></div>
+        </div>
+        <div id="modelInfoContent">
+          <p class="empty-state">Loading model info…</p>
+        </div>
+      </div>
+
+      <div class="result-card card-animate">
+        <div class="card-header">
+          <div class="card-icon green"><i class="fas fa-chart-bar"></i></div>
+          <div><h3>Dataset Distribution</h3><p>DailyDialog emotion class counts</p></div>
+        </div>
+        <div id="datasetDistribution"></div>
+      </div>
+
+      <div class="result-card card-animate">
+        <div class="card-header">
+          <div class="card-icon orange"><i class="fas fa-cogs"></i></div>
+          <div><h3>Architecture</h3><p>Feature pipeline and model layers</p></div>
+        </div>
+        <div class="arch-grid" id="archGrid">
+          <div class="arch-step">
+            <div class="arch-icon"><i class="fas fa-font"></i></div>
+            <div class="arch-label">Word TF-IDF</div>
+            <div class="arch-desc">1–3 grams, 40k features, sublinear TF</div>
+          </div>
+          <div class="arch-arrow"><i class="fas fa-plus"></i></div>
+          <div class="arch-step">
+            <div class="arch-icon"><i class="fas fa-spell-check"></i></div>
+            <div class="arch-label">Char TF-IDF</div>
+            <div class="arch-desc">2–5 char n-grams, 30k features</div>
+          </div>
+          <div class="arch-arrow"><i class="fas fa-plus"></i></div>
+          <div class="arch-step">
+            <div class="arch-icon"><i class="fas fa-list"></i></div>
+            <div class="arch-label">Lexical Features</div>
+            <div class="arch-desc">Emotion lexicon, punctuation, negation</div>
+          </div>
+          <div class="arch-arrow"><i class="fas fa-arrow-right"></i></div>
+          <div class="arch-step arch-step-model">
+            <div class="arch-icon"><i class="fas fa-brain"></i></div>
+            <div class="arch-label">Deep MLP</div>
+            <div class="arch-desc">512 → 256 → 128 → 7 emotions</div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /page-model -->
+
+  </main>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loader-content">
+      <div class="loader-ring"></div>
+      <div class="loader-ring ring2"></div>
+      <div class="loader-ring ring3"></div>
+      <p class="loader-text">Analysing your day<span class="dots">…</span></p>
+      <p class="loader-sub">Running AI emotion detection</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script>const ML_READY = {{ 'true' if ml_ready else 'false' }};</script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
